@@ -1,6 +1,6 @@
 // JZ POS — offline support (service worker)
 // IMPORTANT: change VERSION every time you upload new app files, so phones pick up the update.
-const VERSION = 'jz-pos-2026-12-30-1';
+const VERSION = 'jz-pos-2026-12-30-2';
 
 const APP_FILES = [
   './',

@@ -27,6 +27,10 @@
             font-weight: 100 900;
             src: url('fonts/inter-latin-wght-normal.woff2') format('woff2-variations'), url('fonts/inter-latin-wght-normal.woff2') format('woff2');
         }
+        /* Staff can't see owner-only actions, capital or profit */
+        body.role-staff .owner-only, body.role-staff .money-only { display: none !important; }
+        /* Hide the app behind the PIN screen */
+        body.app-locked > *:not(#lock-screen):not(#sheets-modal):not(#toast-container) { visibility: hidden; }
         /* Keep the bottom cart bar clear of the iPhone home indicator */
         #mobile-cart-bar { bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
         body {
@@ -98,6 +102,11 @@
                 <button onclick="installApp()" id="install-btn" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold transition-colors" title="Install this POS as an app">
                     <span>📲</span><span class="hidden sm:inline">Install App</span>
                 </button>
+                <button onclick="switchUser()" id="user-chip" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors" title="Signed in — tap to switch user">
+                    <span>👤</span>
+                    <span id="user-chip-name" class="max-w-[90px] truncate font-bold"></span>
+                    <span id="user-chip-role" class="hidden sm:inline px-1.5 py-0.5 rounded-md text-[10px] font-extrabold"></span>
+                </button>
                 <button onclick="openDrawerModal()" id="header-drawer-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-semibold transition-colors" title="Cash Drawer">
                     <span id="drawer-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400 shrink-0"></span>
                     <span>💰</span>
@@ -113,7 +122,7 @@
                     <span id="sync-status-label" class="hidden md:inline">Sheets Sync</span>
                     <span class="md:hidden">Sync</span>
                 </button>
-                <button onclick="openAddEditModal()" class="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+                <button onclick="openAddEditModal()" class="owner-only inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
                     <span class="hidden sm:inline">Add Product</span>
                     <span class="sm:hidden">Add</span>
@@ -162,14 +171,14 @@
                 <p class="text-[10px] font-semibold text-slate-400 mt-0.5">Selling price &times; stock</p>
                 <p class="mt-1 text-[10px] font-bold text-slate-400 group-hover:text-slate-700">By category <span class="inline-block transition-transform group-hover:translate-x-0.5">&rsaquo;</span></p>
             </button>
-            <button onclick="openInsight('capital')" class="group relative rounded-2xl px-3.5 py-3 text-left transition-all shadow-xs hover:shadow-md active:scale-[0.99] bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300">
+            <button onclick="openInsight('capital')" class="money-only group relative rounded-2xl px-3.5 py-3 text-left transition-all shadow-xs hover:shadow-md active:scale-[0.99] bg-white hover:bg-slate-50 border border-slate-200 hover:border-slate-300">
                 <span class="absolute top-2.5 right-3 text-lg sm:text-xl">💼</span>
                 <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider pr-7 text-slate-400">Capital Invested</p>
                 <p id="kpi-capital-invested" class="text-xl font-black text-sky-700 tabular-nums whitespace-nowrap mt-0.5">₱0.00</p>
                 <p class="text-[10px] font-semibold text-slate-400 mt-0.5">Puhunan &times; stock</p>
                 <p class="mt-1 text-[10px] font-bold text-slate-400 group-hover:text-slate-700">Where it's tied up <span class="inline-block transition-transform group-hover:translate-x-0.5">&rsaquo;</span></p>
             </button>
-            <button onclick="openInsight('profit')" class="group relative rounded-2xl px-3.5 py-3 text-left transition-all shadow-xs hover:shadow-md active:scale-[0.99] bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 hover:border-emerald-300">
+            <button onclick="openInsight('profit')" class="money-only group relative rounded-2xl px-3.5 py-3 text-left transition-all shadow-xs hover:shadow-md active:scale-[0.99] bg-emerald-50/70 hover:bg-emerald-50 border border-emerald-200 hover:border-emerald-300">
                 <span class="absolute top-2.5 right-3 text-lg sm:text-xl">📈</span>
                 <p class="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider pr-7 text-emerald-700">Potential Profit</p>
                 <p id="kpi-potential-profit" class="text-xl font-black text-emerald-800 tabular-nums whitespace-nowrap mt-0.5">₱0.00</p>
@@ -288,7 +297,7 @@
                 </button>
                 <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
                     <span id="cart-items-label">0 items</span>
-                    <span>Est. profit: <span id="cart-profit" class="font-bold text-emerald-700 tabular-nums">₱0.00</span></span>
+                    <span class="money-only">Est. profit: <span id="cart-profit" class="font-bold text-emerald-700 tabular-nums">₱0.00</span></span>
                 </div>
                 <div class="flex items-end justify-between">
                     <span class="text-sm font-bold text-slate-600 uppercase tracking-wider">Total</span>
@@ -469,10 +478,10 @@
 
             <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-2 shrink-0 bg-slate-50/70">
                 <input type="text" id="manage-search" oninput="renderManageList()" placeholder="Filter inventory by name, barcode, or category..." class="flex-1 px-3.5 py-2 rounded-xl bg-white border border-slate-200 focus:border-emerald-500 outline-none text-sm font-medium">
-                <button onclick="openAddEditModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold transition-colors whitespace-nowrap">
+                <button onclick="openAddEditModal()" class="owner-only px-3.5 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-700 text-xs font-bold transition-colors whitespace-nowrap">
                     + Add Product
                 </button>
-                <button onclick="confirmResetDefaults()" class="px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors whitespace-nowrap">
+                <button onclick="confirmResetDefaults()" class="owner-only px-3.5 py-2 rounded-xl bg-white border border-red-200 text-red-600 hover:bg-red-50 text-xs font-bold transition-colors whitespace-nowrap">
                     Reset to Sample Data
                 </button>
             </div>
@@ -537,7 +546,7 @@
                     <input
                         type="url"
                         id="sheets-url-input"
-                        placeholder="https://script.google.com/macros/s/AKfycbxhmjNeG8UtEzB1f7KL1IYDxqZoDNFudktwRJOIH1G18vqh1aytE_JyljoBtdtPOMYi/exec"
+                        placeholder="https://script.google.com/macros/s/.../exec"
                         oninput="saveSheetsSettings()"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-xs sm:text-sm font-mono text-slate-800"
                     >
@@ -546,13 +555,10 @@
                     </p>
                 </div>
 
-                <!-- Store PIN -->
+                <!-- Who is signed in -->
                 <div>
-                    <label for="sheets-pin-input" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Store PIN</label>
-                    <input type="password" id="sheets-pin-input" inputmode="numeric" autocomplete="off" placeholder="Same PIN as STORE_PIN in Apps Script"
-                        oninput="saveSheetsSettings()"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-sm font-bold tracking-widest">
-                    <p id="sheets-pin-status" class="text-[11px] text-slate-500 mt-1.5"></p>
+                    <p class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Staff PINs</p>
+                    <p id="sheets-pin-status" class="text-[11px] text-slate-500"></p>
                 </div>
 
                 <!-- Are sales being saved to the Sheet? -->
@@ -623,7 +629,7 @@
                         <li>Paste the <code class="bg-white px-1 rounded">/exec</code> URL above and click <strong class="text-slate-900">Push to Sheet</strong>!</li>
                     </ol>
                     <p class="text-[11px] text-emerald-900 bg-white/70 border border-emerald-200 rounded-lg px-2.5 py-2 leading-relaxed">
-                        <strong>Updating?</strong> Tap <strong>📋 Copy Apps Script</strong>, select all the old code in Apps Script and paste over it. At the top, type a PIN between the quotes in <code class="bg-white px-1 rounded">STORE_PIN = ''</code>, click 💾 Save, then <strong>Deploy &rarr; Manage deployments &rarr; Edit (✏️) &rarr; Version: New version &rarr; Deploy</strong>. Enter the same PIN above. Your /exec URL stays the same.</p>
+                        <strong>Updating?</strong> Tap <strong>📋 Copy Apps Script</strong>, select all the old code in Apps Script and paste over it. At the top, fill in the <strong>STAFF</strong> list: a name, PIN and role (owner or staff) for each person. Click 💾 Save, then <strong>Deploy &rarr; Manage deployments &rarr; Edit (✏️) &rarr; Version: New version &rarr; Deploy</strong>. Your /exec URL stays the same.</p>
                 </div>
             </div>
 
@@ -787,7 +793,7 @@
                     <button onclick="setSalesDateToday()" class="h-8 px-2.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-bold text-slate-600">Today</button>
                 </div>
                 <button onclick="refreshFromSheet(true)" class="ml-auto h-8 px-3 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-bold transition-colors" title="Load the latest data from Google Sheets">↻ Refresh</button>
-                <button onclick="exportSalesCSV()" class="h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">⬇ Export CSV</button>
+                <button onclick="exportSalesCSV()" class="owner-only h-8 px-3 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">⬇ Export CSV</button>
             </div>
             <div class="px-4 pt-3 shrink-0"><div id="sales-sync-note"></div></div>
             <div id="sales-body" class="flex-1 overflow-y-auto">
@@ -837,6 +843,22 @@
                 <div id="insight-actions" class="flex items-center gap-1.5 ml-auto"></div>
             </div>
             <div id="insight-body" class="flex-1 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- PIN lock screen (each person has their own PIN) -->
+    <div id="lock-screen" class="hidden fixed inset-0 z-[95] bg-gradient-to-br from-emerald-600 to-teal-700 flex items-center justify-center p-4">
+        <div class="w-full max-w-xs text-center text-white space-y-5">
+            <div class="space-y-1.5">
+                <img src="icons/icon-192.png" alt="" class="w-16 h-16 rounded-2xl mx-auto shadow-lg">
+                <p class="text-xl font-black">JZ POS</p>
+                <p id="lock-message" class="text-sm font-semibold text-emerald-100">Enter your PIN</p>
+            </div>
+            <div id="pin-dots" class="flex items-center justify-center gap-3 h-5"></div>
+            <p id="lock-error" class="min-h-[1.25rem] text-sm font-bold text-amber-200"></p>
+            <div class="grid grid-cols-3 gap-3" id="pin-pad">
+            </div>
+            <button onclick="openConnectionFromLock()" class="text-xs font-bold text-emerald-100 hover:text-white underline">⚙️ Connection settings</button>
         </div>
     </div>
 
@@ -993,6 +1015,13 @@
             renderAll();
             updateSalesSyncNotice();
 
+            // Every time the app opens, each person signs in with their own PIN
+            if (syncEnabled() && sheetsConfig.pinRequired !== false) {
+                lockApp();
+                if (sheetsConfig.pinRequired === undefined) probeOpenMode();
+                return;
+            }
+            applyRoleUI();
             // On load: pull inventory + sales from the Sheet. If this device has unsynced
             // changes, they are kept and pushed right after.
             if (sheetsConfig.url && sheetsConfig.autoSync && validateSheetsUrl(sheetsConfig.url).valid) {
@@ -1099,13 +1128,15 @@
                 reason,
                 ref,
                 ts: new Date().toISOString(),
-                device: deviceId
+                device: deviceId,
+                user: currentUserName()
             });
             saveSyncQueue();
         }
         // A product's details (name, price, etc.) changed on this device
         function markDirty(item) {
             item.updatedAt = Date.now();
+            item.updatedBy = currentUserName();
             if (!syncEnabled()) return;
             syncQueue.dirty[item.id] = item.updatedAt;
             saveSyncQueue();
@@ -1115,6 +1146,8 @@
             delete syncQueue.dirty[id];
             syncQueue.moves = syncQueue.moves.filter(m => m.itemId !== id);
             if (!syncQueue.deleted.includes(id)) syncQueue.deleted.push(id);
+            syncQueue.deletedBy = syncQueue.deletedBy || {};
+            syncQueue.deletedBy[id] = currentUserName();
             saveSyncQueue();
         }
 
@@ -1146,7 +1179,8 @@
             syncQueue = {
                 moves: Array.isArray(q.moves) ? q.moves : [],
                 dirty: (q.dirty && typeof q.dirty === 'object') ? q.dirty : {},
-                deleted: Array.isArray(q.deleted) ? q.deleted : []
+                deleted: Array.isArray(q.deleted) ? q.deleted : [],
+                deletedBy: (q.deletedBy && typeof q.deletedBy === 'object') ? q.deletedBy : {}
             };
             shifts = safeParse(STORAGE_KEYS.SHIFTS, []) || [];
             markPreviouslySynced();
@@ -1514,7 +1548,7 @@
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6v12M8 6v12M12 6v12M16 6v12M20 6v12"></path></svg>
                                         ${item.barcode ? escapeHtml(item.barcode) : 'No barcode'}
                                     </span>
-                                    <button onclick="openAddEditModal('${item.id}')" class="text-xs font-bold text-emerald-600 hover:text-emerald-800 hover:underline">
+                                    <button onclick="openAddEditModal('${item.id}')" class="owner-only text-xs font-bold text-emerald-600 hover:text-emerald-800 hover:underline">
                                         Edit Product
                                     </button>
                                 </div>
@@ -1547,7 +1581,7 @@
                     </div>
 
                     <!-- Secondary Row: Capital Price, Profit per Unit & Margin % -->
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100">
+                    <div class="money-only grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3 border-t border-slate-100">
                         <div class="bg-sky-50/70 border border-sky-200/80 rounded-xl px-3.5 py-2.5 flex items-center justify-between">
                             <span class="text-xs font-bold text-sky-800 uppercase tracking-wider">Capital (Puhunan)</span>
                             <span class="text-sm sm:text-base font-black text-sky-900 tabular-nums">${formatPHP(capital)}</span>
@@ -1683,7 +1717,7 @@
                         <div class="text-3xl mb-2">🤷</div>
                         <p class="font-bold text-slate-700">No matching products found</p>
                         <p class="text-xs text-slate-500 mt-1 mb-4">Try a different filter or add a new product.</p>
-                        <button onclick="openAddEditModal()" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors">
+                        <button onclick="openAddEditModal()" class="owner-only px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition-colors">
                             + Add New Product
                         </button>
                     </div>
@@ -1734,7 +1768,7 @@
                                 <span class="block text-base sm:text-lg font-black text-emerald-700 tabular-nums leading-tight">
                                     ${formatPHP(item.price)}
                                 </span>
-                                <span class="block text-[10px] font-semibold text-slate-500 tabular-nums truncate mt-0.5">
+                                <span class="money-only block text-[10px] font-semibold text-slate-500 tabular-nums truncate mt-0.5">
                                     Capital: ${formatPHP(capital)} &bull; Profit: <span class="${profit >= 0 ? 'text-emerald-700' : 'text-red-600'} font-bold">${formatPHP(profit)}</span>
                                 </span>
                             </div>
@@ -1791,6 +1825,7 @@
         }
 
         function openAddEditModal(itemId = null) {
+            if (!requireOwner('add or edit products')) return;
             const form = document.getElementById('item-form');
             form.reset();
 
@@ -1971,6 +2006,7 @@
         }
 
         function deleteCurrentEditingItem() {
+            if (!requireOwner('delete products')) return;
             const id = document.getElementById('form-id').value;
             const item = findItem(id);
             if (!item) return;
@@ -2041,10 +2077,10 @@
                                 <span>${escapeHtml(item.category)}</span>
                                 <span>&bull;</span>
                                 <span>Sell: <span class="font-extrabold text-emerald-700">${formatPHP(item.price)}</span></span>
-                                <span>&bull;</span>
-                                <span>Capital: <span class="font-bold text-sky-700">${formatPHP(capital)}</span></span>
-                                <span>&bull;</span>
-                                <span>Profit: <span class="font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatPHP(profit)} (${margin.toFixed(0)}%)</span></span>
+                                <span class="money-only">&bull;</span>
+                                <span class="money-only">Capital: <span class="font-bold text-sky-700">${formatPHP(capital)}</span></span>
+                                <span class="money-only">&bull;</span>
+                                <span class="money-only">Profit: <span class="font-bold ${profit >= 0 ? 'text-emerald-700' : 'text-red-600'}">${formatPHP(profit)} (${margin.toFixed(0)}%)</span></span>
                                 ${item.barcode ? `&bull; <span class="font-mono">${escapeHtml(item.barcode)}</span>` : ''}
                             </p>
                         </div>
@@ -2056,7 +2092,7 @@
                                 </span>
                                 <button onclick="adjustStock('${item.id}', 1)" class="w-7 h-7 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-xs">+</button>
                             </div>
-                            <button onclick="openAddEditModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold transition-colors">
+                            <button onclick="openAddEditModal('${item.id}')" class="owner-only px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 text-xs font-bold transition-colors">
                                 Edit
                             </button>
                         </div>
@@ -2066,6 +2102,7 @@
         }
 
         function confirmResetDefaults() {
+            if (!requireOwner('reset the data')) return;
             if (syncEnabled()) {
                 showToast('Reset is turned off while Google Sheets is connected, so sample data never replaces your real products.', 'warning');
                 return;
@@ -2132,29 +2169,44 @@
         13. GOOGLE SHEETS CLOUD SYNC (FETCH + JSONP / NO-CORS FALLBACK)
         ========================================================= */
         const APPS_SCRIPT_TEMPLATE = `// =====================================================================
-// Jacob Z POS — Google Sheets backend (version 5)
-// Tabs: Inventory (products), Sales, StockLog (every stock change), Drawer (cash counts)
+// Jacob Z POS — Google Sheets backend (version 6)
+// Tabs: Inventory (products), Sales, StockLog (every stock change), Drawer (cash counts),
+//       ChangeLog (who edited products, voided sales, marked utang paid, closed the drawer)
 // =====================================================================
 
-// STORE PIN: type a PIN between the quotes (e.g. '4821'), Save, then deploy a New version.
-// Enter the same PIN in the app under Sync. Leave it empty ('') to turn the PIN off.
+// ===================== WHO CAN USE THE POS =====================
+// Give each person their own name and PIN (use 4–6 digits; 6 is safer).
+//   role 'owner' = can do everything
+//   role 'staff' = can sell, restock and open the drawer, but can't add/edit/delete products or prices,
+//                  void sales, close the drawer, or see capital and profit
+// To add someone: copy a line, change the name and PIN, remove the // in front.
+// After any change: Save, then Deploy -> Manage deployments -> Edit -> Version: New version -> Deploy.
+const STAFF = [
+  { name: 'Owner', pin: '', role: 'owner' },
+  // { name: 'Maria', pin: '483920', role: 'staff' },
+  // { name: 'Jun',   pin: '715204', role: 'staff' },
+];
+
+// Older single store PIN (version 4–5). Still works as an owner PIN if STAFF has no PINs.
 const STORE_PIN = '';
 
-const SCRIPT_VERSION = 5;
+const SCRIPT_VERSION = 6;
 const SHEET_NAME = 'Inventory';
 const SALES_SHEET = 'Sales';
 const LOG_SHEET = 'StockLog';
 const DRAWER_SHEET = 'Drawer';
+const CHANGE_SHEET = 'ChangeLog';
+const CHANGE_HEADERS = ['timestamp','user','action','item','details'];
 
 const HEADERS = ['id','name','variant','category','price','capitalPrice','unit','barcode','stock','lowStockThreshold',
-  'piecesPerUnit','piecePrice','pieceUnit','updatedAt'];
+  'piecesPerUnit','piecePrice','pieceUnit','updatedAt','updatedBy'];
 const SALES_HEADERS = ['saleId','receiptNo','timestamp','status','payment','customer','paid','reference',
   'itemId','item','variant','unit','qty','price','capitalPrice','lineTotal',
   'saleSubtotal','saleDiscount','saleTotal','saleCapital','saleProfit','cashReceived','change','paidAt','voidedAt',
-  'mode','stockQty','paidMethod'];
-const LOG_HEADERS = ['moveId','timestamp','itemId','item','delta','reason','ref','stockAfter','device'];
+  'mode','stockQty','paidMethod','cashier','voidedBy','paidBy'];
+const LOG_HEADERS = ['moveId','timestamp','itemId','item','delta','reason','ref','stockAfter','device','user'];
 const DRAWER_HEADERS = ['shiftId','openedAt','closedAt','status','openingCash','cashSales','utangCollected',
-  'cashIn','cashOut','expectedCash','countedCash','difference','note','movements','updatedAt','device'];
+  'cashIn','cashOut','expectedCash','countedCash','difference','note','movements','updatedAt','device','openedBy','closedBy'];
 
 // Run this once from the editor to approve permissions and create all tabs.
 function setupSheet() {
@@ -2162,12 +2214,77 @@ function setupSheet() {
   getTab(SALES_SHEET, SALES_HEADERS);
   getTab(LOG_SHEET, LOG_HEADERS);
   getTab(DRAWER_SHEET, DRAWER_HEADERS);
+  getTab(CHANGE_SHEET, CHANGE_HEADERS);
   SpreadsheetApp.flush();
 }
 
-function checkPin(pin) {
-  if (!STORE_PIN) return true;
-  return String(pin || '') === String(STORE_PIN);
+function staffList() {
+  const list = STAFF.filter(function (s) { return s && String(s.pin || '').trim() !== ''; })
+    .map(function (s) {
+      return { name: String(s.name || 'Staff').trim(), pin: String(s.pin).trim(), role: s.role === 'owner' ? 'owner' : 'staff' };
+    });
+  if (!list.length && STORE_PIN) list.push({ name: 'Owner', pin: String(STORE_PIN), role: 'owner' });
+  return list;
+}
+
+function pinsEnabled() {
+  return staffList().length > 0;
+}
+
+// Returns { name, role } for a correct PIN, null for a wrong one, { blocked: true } after too many wrong tries
+function authenticate(pin) {
+  const list = staffList();
+  if (!list.length) return { name: 'Owner', role: 'owner', open: true };
+  const cache = CacheService.getScriptCache();
+  const fails = Number(cache.get('pinFails') || 0);
+  if (fails >= 30) return { blocked: true };
+  const p = String(pin || '').trim();
+  const u = list.filter(function (s) { return s.pin === p; })[0];
+  if (!u) {
+    cache.put('pinFails', String(fails + 1), 600);
+    return null;
+  }
+  return { name: u.name, role: u.role };
+}
+
+// Role of the person who did something (looked up by name); falls back to the role of whoever is syncing
+function roleOf(name, fallbackRole) {
+  if (!pinsEnabled()) return 'owner';
+  const u = staffList().filter(function (s) { return s.name === String(name || ''); })[0];
+  return u ? u.role : fallbackRole;
+}
+
+function authError(auth, cb) {
+  if (auth && auth.blocked) {
+    return createRes({ status: 'error', code: 'locked', message: 'Too many wrong PINs. Wait 10 minutes, then try again.' }, cb);
+  }
+  return createRes({ status: 'error', code: 'bad_pin', message: 'Wrong PIN.' }, cb);
+}
+
+// ---------------- ChangeLog ----------------
+function appendChanges(rows) {
+  if (!rows.length) return;
+  const sh = getTab(CHANGE_SHEET, CHANGE_HEADERS);
+  const start = sh.getLastRow() + 1;
+  try {
+    sh.getRange(start, 1, rows.length, CHANGE_HEADERS.length).setValues(rows);
+    sh.getRange(start, 1, rows.length, 1).setNumberFormat('yyyy-mm-dd hh:mm');
+  } catch (err) {
+    throw new Error('Could not write to the "' + CHANGE_SHEET + '" tab. Details: ' + err);
+  }
+}
+
+function itemLabel(i) {
+  return i.name + (i.variant ? ' (' + i.variant + ')' : '');
+}
+
+const FIELD_LABELS = { name: 'name', variant: 'variant', category: 'category', price: 'price', capitalPrice: 'capital',
+  unit: 'unit', barcode: 'barcode', lowStockThreshold: 'alert level', piecesPerUnit: 'pieces per unit',
+  piecePrice: 'price per piece', pieceUnit: 'piece name' };
+
+function describeChanges(a, b) {
+  return Object.keys(FIELD_LABELS).filter(function (k) { return String(a[k]) !== String(b[k]); })
+    .map(function (k) { return FIELD_LABELS[k] + ' ' + a[k] + ' → ' + b[k]; }).join('; ');
 }
 
 function tabExists(name) {
@@ -2255,7 +2372,8 @@ function cleanItem(it) {
     piecesPerUnit: ppu,
     piecePrice: Number(it.piecePrice) || 0,
     pieceUnit: String(it.pieceUnit || ''),
-    updatedAt: Number(it.updatedAt) || 0
+    updatedAt: Number(it.updatedAt) || 0,
+    updatedBy: String(it.updatedBy || '')
   };
 }
 
@@ -2264,7 +2382,7 @@ function writeItems(list) {
   const rows = [HEADERS].concat(list.map(function (i) {
     return [i.id, i.name, i.variant, i.category, i.price, i.capitalPrice, i.unit, String(i.barcode || ''),
       i.stock, i.lowStockThreshold, i.piecesPerUnit > 1 ? i.piecesPerUnit : '', i.piecesPerUnit > 1 ? i.piecePrice : '',
-      i.piecesPerUnit > 1 ? i.pieceUnit : '', i.updatedAt || ''];
+      i.piecesPerUnit > 1 ? i.pieceUnit : '', i.updatedAt || '', i.updatedBy || ''];
   }));
   try { sheet.getRange(2, 8, Math.max(rows.length, 10), 1).setNumberFormat('@'); } catch (e) {}
   writeTable(sheet, rows, HEADERS.length, SHEET_NAME);
@@ -2325,6 +2443,9 @@ function readSales() {
         change: numOrNull(get(r, 'change')),
         paidAt: toIso(get(r, 'paidAt')),
         voidedAt: toIso(get(r, 'voidedAt')),
+        cashier: String(get(r, 'cashier') || ''),
+        voidedBy: String(get(r, 'voidedBy') || ''),
+        paidBy: String(get(r, 'paidBy') || ''),
         lines: []
       };
       order.push(id);
@@ -2365,7 +2486,10 @@ function mergeSale(a, b) {
     m.paid = true;
     m.paidAt = a.paidAt || b.paidAt || '';
     m.paidMethod = a.paidMethod || b.paidMethod || '';
+    m.paidBy = a.paidBy || b.paidBy || '';
   }
+  if (m.status === 'void') m.voidedBy = a.voidedBy || b.voidedBy || '';
+  m.cashier = a.cashier || b.cashier || '';
   return m;
 }
 
@@ -2407,7 +2531,7 @@ function writeSales(list) {
         s.change === null || s.change === undefined ? '' : Number(s.change),
         s.paidAt || '', s.voidedAt || '',
         l.mode || 'unit', l.stockQty === undefined || l.stockQty === null ? Number(l.qty) || 0 : Number(l.stockQty),
-        s.paidMethod || ''
+        s.paidMethod || '', s.cashier || '', s.voidedBy || '', s.paidBy || ''
       ]);
     });
   });
@@ -2446,7 +2570,9 @@ function readShifts() {
       note: String(get(r, 'note') || ''),
       movements: movements,
       updatedAt: Number(get(r, 'updatedAt')) || 0,
-      device: String(get(r, 'device') || '')
+      device: String(get(r, 'device') || ''),
+      openedBy: String(get(r, 'openedBy') || ''),
+      closedBy: String(get(r, 'closedBy') || '')
     };
   });
 }
@@ -2479,7 +2605,8 @@ function writeShifts(list) {
       Number(sum.cashIn) || 0, Number(sum.cashOut) || 0, Number(sum.expectedCash) || 0,
       s.countedCash === null || s.countedCash === undefined ? '' : Number(s.countedCash),
       s.status === 'closed' ? Number(sum.difference) || 0 : '',
-      s.note || '', JSON.stringify(s.movements || []), Number(s.updatedAt) || 0, s.device || ''
+      s.note || '', JSON.stringify(s.movements || []), Number(s.updatedAt) || 0, s.device || '',
+      s.openedBy || '', s.closedBy || ''
     ];
   }));
   const n = Math.max(rows.length - 1, 1);
@@ -2493,11 +2620,14 @@ function doGet(e) {
   const p = (e && e.parameter) ? e.parameter : {};
   const cb = p.callback || null;
   try {
-    if (!checkPin(p.pin)) {
-      return createRes({ status: 'error', code: 'bad_pin', message: 'Wrong store PIN. Enter the PIN from Apps Script in the app under Sync.' }, cb);
+    const auth = authenticate(p.pin);
+    if (!auth || auth.blocked) return authError(auth, cb);
+    const user = { name: auth.name, role: auth.role };
+    if (p.action === 'whoami') {
+      return createRes({ status: 'ok', version: SCRIPT_VERSION, pinRequired: pinsEnabled(), user: user }, cb);
     }
     return createRes({
-      status: 'ok', version: SCRIPT_VERSION, pinRequired: Boolean(STORE_PIN),
+      status: 'ok', version: SCRIPT_VERSION, pinRequired: pinsEnabled(), user: user,
       items: readItems(), sales: readSales(), shifts: readShifts(), appliedMoveIds: readMoveIds(1500)
     }, cb);
   } catch (err) {
@@ -2510,9 +2640,11 @@ function doPost(e) {
   lock.waitLock(25000);
   try {
     const payload = JSON.parse(e.postData.contents);
-    if (!checkPin(payload.pin)) {
-      return createRes({ status: 'error', code: 'bad_pin', message: 'Wrong store PIN. Enter the PIN from Apps Script in the app under Sync.' });
-    }
+    const auth = authenticate(payload.pin);
+    if (!auth || auth.blocked) return authError(auth);
+    const user = { name: auth.name, role: auth.role };
+    const changes = [];
+    const stamp = new Date();
     if (payload.action !== 'syncAll' || !Array.isArray(payload.items)) {
       return createRes({ status: 'error', message: 'Invalid payload' });
     }
@@ -2530,9 +2662,13 @@ function doPost(e) {
     try { tomb = JSON.parse(props.getProperty('tombstones') || '{}'); } catch (err) { tomb = {}; }
     const now = Date.now();
     const deleted = {};
+    const deletedBy = payload.deletedBy || {};
     (payload.deletedIds || []).forEach(function (id) {
       id = String(id);
+      const who = String(deletedBy[id] || user.name);
+      if (roleOf(who, user.role) !== 'owner') return;   // staff can't delete products
       deleted[id] = true;
+      if (map[id]) changes.push([stamp, who, 'deleted product', itemLabel(map[id]), '']);
       delete map[id];
       tomb[id] = now;
     });
@@ -2542,20 +2678,31 @@ function doPost(e) {
       const it = cleanItem(raw);
       if (!it.id || deleted[it.id]) return;
       const ex = map[it.id];
+      const editor = String(raw.updatedBy || user.name);
+      const editorRole = roleOf(editor, user.role);
       if (ex) {
         if (it.updatedAt > ex.updatedAt) {
+          if (editorRole !== 'owner') return;            // staff can't change products or prices
+          const what = describeChanges(ex, it);
+          if (what) changes.push([stamp, editor, 'edited product', itemLabel(it), what]);
           const keepStock = ex.stock;
           map[it.id] = it;
+          map[it.id].updatedBy = editor;
           map[it.id].stock = roundStock(keepStock, it.piecesPerUnit);
         }
+      } else if (editorRole !== 'owner' && !inventoryEmpty) {
+        // staff can't add products
       } else if (raw.synced && !inventoryEmpty) {
         // The app already saved this product here before, so it was deleted in the Sheet on purpose
       } else if (!(tomb[it.id] && it.updatedAt <= tomb[it.id])) {
         // New product (or first sync): take the device's stock as the starting count
         map[it.id] = it;
+        if (!it.updatedBy) it.updatedBy = editor;
         newIds[it.id] = true;
         order.unshift(it.id);
         delete tomb[it.id];
+        if (!inventoryEmpty) changes.push([stamp, editor, 'added product', itemLabel(it),
+          'price ' + it.price + ', capital ' + it.capitalPrice + ', stock ' + it.stock]);
       }
     });
 
@@ -2569,11 +2716,14 @@ function doPost(e) {
       ackIds.push(m.moveId);
       if (applied[m.moveId]) return;
       applied[m.moveId] = true;
+      const who = String(m.user || user.name);
+      // stock corrections from the product form and voids are owner-only
+      if ((m.reason === 'count' || m.reason === 'void') && roleOf(who, user.role) !== 'owner') return;
       const it = map[m.itemId];
       if (it && !newIds[m.itemId]) it.stock = roundStock(it.stock + (Number(m.delta) || 0), it.piecesPerUnit);
       logRows.push([String(m.moveId), m.ts ? new Date(m.ts) : new Date(), String(m.itemId || ''),
         it ? it.name + (it.variant ? ' (' + it.variant + ')' : '') : (m.itemName || ''),
-        Number(m.delta) || 0, m.reason || '', m.ref || '', it ? it.stock : '', m.device || '']);
+        Number(m.delta) || 0, m.reason || '', m.ref || '', it ? it.stock : '', m.device || '', who]);
     });
 
     const finalItems = order.filter(function (id, i) { return map[id] && order.indexOf(id) === i; })
@@ -2594,18 +2744,64 @@ function doPost(e) {
     let sales = null;
     if (Array.isArray(payload.sales)) {
       const salesFresh = !tabExists(SALES_SHEET);
-      sales = mergeSales(readSales(), payload.sales, salesFresh);
+      const before = readSales();
+      const old = {};
+      before.forEach(function (x) { old[x.id] = x; });
+      const incoming = payload.sales.map(function (x) {
+        if (!x) return x;
+        const o = old[x.id];
+        if (!x.cashier && !o) x.cashier = user.name;
+        // only the owner can void a sale
+        if (x.status === 'void' && (!o || o.status !== 'void') && roleOf(x.voidedBy || user.name, user.role) !== 'owner') {
+          x = Object.assign({}, x, { status: 'completed', voidedAt: '', voidedBy: '' });
+        }
+        return x;
+      });
+      sales = mergeSales(before, incoming, salesFresh);
+      sales.forEach(function (x) {
+        const o = old[x.id];
+        if (!o) return;
+        const ref = 'Receipt #' + ('00000' + x.receiptNo).slice(-5);
+        if (x.status === 'void' && o.status !== 'void') {
+          changes.push([stamp, x.voidedBy || user.name, 'voided sale', ref, 'total ' + x.total + ', stock returned']);
+        }
+        if (x.paid && !o.paid && x.method === 'utang') {
+          changes.push([stamp, x.paidBy || user.name, 'utang paid', ref, x.customer + ' paid ' + x.total + ' (' + (x.paidMethod || 'cash') + ')']);
+        }
+      });
       writeSales(sales);
     }
     let shifts = null;
     if (Array.isArray(payload.shifts)) {
       const drawerFresh = !tabExists(DRAWER_SHEET);
-      shifts = mergeShifts(readShifts(), payload.shifts, drawerFresh);
+      const before = readShifts();
+      const old = {};
+      before.forEach(function (x) { old[x.id] = x; });
+      const incoming = payload.shifts.map(function (x) {
+        if (!x) return x;
+        if (!x.openedBy) x.openedBy = user.name;
+        // only the owner can close the drawer
+        if (x.status === 'closed' && (!old[x.id] || old[x.id].status !== 'closed') && roleOf(x.closedBy || user.name, user.role) !== 'owner') {
+          return null;
+        }
+        return x;
+      }).filter(Boolean);
+      shifts = mergeShifts(before, incoming, drawerFresh);
+      shifts.forEach(function (x) {
+        const o = old[x.id];
+        const sum = x.summary || {};
+        if (!o && x.status === 'open') changes.push([stamp, x.openedBy || user.name, 'opened drawer', '', 'starting cash ' + x.openingCash]);
+        if (x.status === 'closed' && (!o || o.status !== 'closed')) {
+          changes.push([stamp, x.closedBy || user.name, 'closed drawer', '',
+            'expected ' + sum.expectedCash + ', counted ' + x.countedCash + ', difference ' + sum.difference]);
+        }
+      });
       writeShifts(shifts);
     }
+    appendChanges(changes);
 
     return createRes({
-      status: 'ok', version: SCRIPT_VERSION, pinRequired: Boolean(STORE_PIN),
+      status: 'ok', version: SCRIPT_VERSION, pinRequired: pinsEnabled(), user: user,
       items: finalItems, sales: sales, shifts: shifts, ackMoveIds: ackIds
     });
   } catch (err) {
@@ -2667,7 +2863,6 @@ function createRes(data, cb) {
 
         function openSheetsModal() {
             document.getElementById('sheets-url-input').value = sheetsConfig.url || '';
-            document.getElementById('sheets-pin-input').value = sheetsConfig.pin || '';
             updatePinStatus();
             document.getElementById('sheets-autosync-toggle').checked = Boolean(sheetsConfig.autoSync);
             document.getElementById('sandbox-warning-box').classList.toggle('hidden', !isRunningInPreviewSandbox());
@@ -2679,6 +2874,7 @@ function createRes(data, cb) {
 
         function closeSheetsModal() {
             document.getElementById('sheets-modal').classList.add('hidden');
+            if (needsSignIn()) lockApp();
         }
 
         function saveSheetsSettings() {
@@ -2693,9 +2889,6 @@ function createRes(data, cb) {
                 saveSyncQueue();
                 clearSyncedFlags();
             }
-            const pin = (document.getElementById('sheets-pin-input').value || '').trim();
-            if (pin !== (sheetsConfig.pin || '')) sheetsConfig.pinRejected = false;
-            sheetsConfig.pin = pin;
             sheetsConfig.url = url;
             sheetsConfig.autoSync = autoSync;
             try {
@@ -2722,19 +2915,17 @@ function createRes(data, cb) {
         function updatePinStatus() {
             const el = document.getElementById('sheets-pin-status');
             if (!el) return;
-            if (sheetsConfig.pinRejected) {
-                el.className = 'text-[11px] font-bold text-red-600 mt-1.5';
-                el.textContent = '❌ The Sheet rejected this PIN. Type the same PIN as STORE_PIN at the top of your Apps Script.';
-            } else if (sheetsConfig.pinRequired === true) {
-                el.className = 'text-[11px] font-bold text-emerald-700 mt-1.5';
-                el.textContent = '✓ PIN protection is on. Only devices with this PIN can read or change your Sheet.';
+            if (currentUser && sheetsConfig.pinRequired !== false) {
+                el.className = 'text-[11px] font-bold text-emerald-700';
+                el.innerHTML = `✓ Signed in as <strong>${escapeHtml(currentUser.name)}</strong> (${currentUser.role}). Each person signs in with their own PIN. ` +
+                    `<button onclick="closeSheetsModal(); switchUser()" class="underline">Switch user</button>`;
             } else if (sheetsConfig.pinRequired === false) {
-                el.className = 'text-[11px] font-bold text-amber-700 mt-1.5';
-                el.textContent = '⚠️ No PIN is set in Apps Script, so anyone with your link can read or change your data. ' +
-                    'Type a PIN in STORE_PIN at the top of the script, deploy a New version, then enter it here.';
+                el.className = 'text-[11px] font-bold text-amber-700';
+                el.textContent = '⚠️ No PINs are set in Apps Script, so anyone with your link can read or change your data, and the Sheet can\'t tell who did what. ' +
+                    'Add names and PINs to the STAFF list at the top of the script, then deploy a New version.';
             } else {
-                el.className = 'text-[11px] text-slate-500 mt-1.5';
-                el.textContent = 'Protects your Sheet. Set the same PIN in STORE_PIN at the top of the Apps Script.';
+                el.className = 'text-[11px] text-slate-500';
+                el.textContent = 'Each person signs in with their own PIN from the STAFF list at the top of the Apps Script.';
             }
         }
 
@@ -2849,7 +3040,7 @@ function createRes(data, cb) {
         }
 
         async function fetchSheetData(url) {
-            const pinParams = sheetsConfig.pin ? { pin: sheetsConfig.pin } : {};
+            const pinParams = currentPin() ? { pin: currentPin() } : {};
             try {
                 const res = await fetch(withParams(url, { ...pinParams, t: Date.now() }), {
                     method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'follow'
@@ -2865,6 +3056,7 @@ function createRes(data, cb) {
             const err = new Error((data && data.message) || 'Unexpected response from Google Sheets');
             err.fromScript = Boolean(data && data.message);
             err.badPin = Boolean(data && data.code === 'bad_pin');
+            err.lockedOut = Boolean(data && data.code === 'locked');
             return err;
         }
 
@@ -2872,6 +3064,16 @@ function createRes(data, cb) {
             if (data.version) sheetsConfig.scriptVersion = Number(data.version);
             if (typeof data.pinRequired === 'boolean') sheetsConfig.pinRequired = data.pinRequired;
             sheetsConfig.pinRejected = false;
+            // The owner may have changed someone's name or role in Apps Script
+            if (data.user && currentUser && (data.user.name !== currentUser.name || data.user.role !== currentUser.role)) {
+                currentUser = { ...currentUser, name: data.user.name, role: data.user.role };
+                rememberUser(currentUser.pin, currentUser);
+                applyRoleUI();
+            }
+            // PINs were just turned on in Apps Script: ask this phone to sign in
+            if (data.pinRequired === true && !currentUser && document.getElementById('lock-screen').classList.contains('hidden')) {
+                setTimeout(() => { if (!currentUser) lockApp('Staff PINs are now on. Enter your PIN.'); }, 50);
+            }
         }
 
         function scriptIsV4() { return (Number(sheetsConfig.scriptVersion) || 0) >= 4; }
@@ -2940,12 +3142,12 @@ function createRes(data, cb) {
             }
             updateSyncStatusUI('error');
             document.getElementById('sheets-error-box').classList.remove('hidden');
-            if (err.badPin) {
-                sheetsConfig.pinRejected = true;
-                persistSheetsConfig();
-                updatePinStatus();
-                showSheetsErrorDetail(err.message);
-                showToast('Wrong store PIN — open Sync and enter the PIN from Apps Script.', 'warning');
+            if (err.badPin || err.lockedOut) {
+                // This PIN was removed or changed in Apps Script: sign out
+                if (currentUser) forgetUser(currentUser.pin);
+                document.getElementById('sheets-error-box').classList.add('hidden');
+                updateSyncStatusUI('ready');
+                lockApp(err.lockedOut ? err.message : 'Your PIN no longer works. Ask the owner, then sign in again.');
             } else if (err.fromScript) {
                 showSheetsErrorDetail(err.message);
                 showToast('Google Sheet rejected the sync — open Sync for details.', 'warning');
@@ -2955,6 +3157,7 @@ function createRes(data, cb) {
         }
 
         async function pullFromGoogleSheets(manual = true) {
+            if (needsSignIn()) return;
             const url = (sheetsConfig.url || '').trim();
             const check = validateSheetsUrl(url);
             if (!check.valid) {
@@ -3004,6 +3207,7 @@ function createRes(data, cb) {
         }
 
         async function pushToGoogleSheets(manual = true) {
+            if (needsSignIn()) return;
             const url = (sheetsConfig.url || '').trim();
             const check = validateSheetsUrl(url);
             if (!check.valid) {
@@ -3031,7 +3235,8 @@ function createRes(data, cb) {
             };
             const bodyPayload = JSON.stringify({
                 action: 'syncAll',
-                pin: sheetsConfig.pin || '',
+                pin: currentPin(),
+                deletedBy: syncQueue.deletedBy || {},
                 device: deviceId,
                 items,
                 deletedIds: sent.deleted,
@@ -3082,6 +3287,7 @@ function createRes(data, cb) {
                             if (syncQueue.dirty[id] === sent.dirty[id]) delete syncQueue.dirty[id];
                         });
                         syncQueue.deleted = syncQueue.deleted.filter(id => !sent.deleted.includes(id));
+                        if (syncQueue.deletedBy) sent.deleted.forEach(id => { delete syncQueue.deletedBy[id]; });
                         saveSyncQueue();
                         if (Array.isArray(data.items) && data.items.length > 0) {
                             applyRemoteItems(data.items);
@@ -3094,7 +3300,7 @@ function createRes(data, cb) {
                     }
                     if (Array.isArray(data.sales)) {
                         sheetsConfig.salesSupported = true;
-                        mergeRemoteSales(data.sales);
+                        mergeRemoteSales(data.sales, true);
                     } else if (!data.version) {
                         sheetsConfig.salesSupported = false;
                     }
@@ -3179,7 +3385,9 @@ function createRes(data, cb) {
 
         // Merges sales from the Sheet into this device. Returns true if this device has
         // something the Sheet doesn't (a new sale, a void or a payment) and should push.
-        function mergeRemoteSales(remoteList) {
+        // fromPush: the list is the Sheet's answer to this phone's upload, so the Sheet's decision wins
+        // (e.g. a void the Sheet refused because only the owner can void).
+        function mergeRemoteSales(remoteList, fromPush = false) {
             const saleKey = s => (Number(s.receiptNo) || 0) + '|' + Math.round(new Date(s.timestamp).getTime() / 1000);
             const map = new Map(sales.map(s => [s.id, s]));
             const localKeyToId = new Map(sales.map(s => [saleKey(s), s.id]));
@@ -3196,7 +3404,9 @@ function createRes(data, cb) {
                 }
                 remoteIds.add(r.id);
                 const local = map.get(r.id);
-                const merged = { ...mergeSaleRecords(r, local), synced: true };
+                const merged = fromPush && local
+                    ? { ...local, ...r, synced: true }
+                    : { ...mergeSaleRecords(r, local), synced: true };
                 if (!local || !local.synced || merged.status !== local.status || merged.paid !== local.paid) changed = true;
                 if (merged.status !== r.status || merged.paid !== r.paid) needsPush = true;
                 map.set(r.id, merged);
@@ -3721,7 +3931,8 @@ function createRes(data, cb) {
                 customer: m === 'utang' ? document.getElementById('co-customer').value.trim() : '',
                 paid: m !== 'utang',
                 paidAt: null,
-                status: 'completed'
+                status: 'completed',
+                cashier: currentUserName()
             };
 
             // Deduct stock (each change is logged so other devices can't overwrite it)
@@ -3767,6 +3978,7 @@ function createRes(data, cb) {
                 <div class="text-center space-y-0.5">
                     <p class="text-sm font-black tracking-wide">${escapeHtml(STORE_NAME)}</p>
                     <p>Sales Slip #${padReceipt(sale.receiptNo)}</p>
+                    ${sale.cashier ? `<p>Cashier: ${escapeHtml(sale.cashier)}</p>` : ''}
                     <p>${formatDateTime(sale.timestamp)}</p>
                     ${sale.status === 'void' ? '<p class="font-black text-red-600 pt-1">*** VOIDED ***</p>' : ''}
                 </div>
@@ -3826,7 +4038,8 @@ function createRes(data, cb) {
             const total = todays.reduce((sum, s) => sum + (Number(s.total) || 0), 0);
             const profit = todays.reduce((sum, s) => sum + (Number(s.profit) || 0), 0);
             document.getElementById('kpi-today-sales').textContent = formatPHP(total);
-            document.getElementById('kpi-today-count').textContent =
+            document.getElementById('kpi-today-count').textContent = !isOwner()
+                ? `${todays.length} sale${todays.length !== 1 ? 's' : ''}` :
                 `${todays.length} sale${todays.length !== 1 ? 's' : ''} • ${formatPHP(profit)} profit`;
             document.getElementById('header-sales-total').textContent = formatPHP(total);
         }
@@ -3867,7 +4080,7 @@ function createRes(data, cb) {
                 gcash: 'bg-sky-100 text-sky-800',
                 utang: 'bg-amber-100 text-amber-800'
             }[s.method] || 'bg-slate-100 text-slate-700';
-            const summary = s.lines.map(l => l.mode === 'piece' ? `${l.qty} ${l.unit} ${l.name}` : `${l.qty}× ${l.name}`).join(', ');
+            const summary = (s.cashier ? `by ${s.cashier} • ` : '') + s.lines.map(l => l.mode === 'piece' ? `${l.qty} ${l.unit} ${l.name}` : `${l.qty}× ${l.name}`).join(', ');
             const showDate = salesFilter === 'utang';
 
             return `
@@ -3887,12 +4100,12 @@ function createRes(data, cb) {
                     <div class="flex items-center justify-between sm:justify-end gap-3 shrink-0">
                         <div class="text-right">
                             <p class="text-sm font-black tabular-nums ${isVoid ? 'line-through text-slate-400' : 'text-slate-900'}">${formatPHP(s.total)}</p>
-                            <p class="text-[10px] font-bold tabular-nums ${isVoid ? 'text-slate-400' : 'text-emerald-700'}">+${formatPHP(s.profit)} profit</p>
+                            <p class="money-only text-[10px] font-bold tabular-nums ${isVoid ? 'text-slate-400' : 'text-emerald-700'}">+${formatPHP(s.profit)} profit</p>
                         </div>
                         <div class="flex items-center gap-1">
                             <button onclick="showReceipt('${s.id}', true)" class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Receipt</button>
                             ${s.method === 'utang' && !s.paid && !isVoid ? `<button onclick="markUtangPaid('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold">Paid</button>` : ''}
-                            ${!isVoid ? `<button onclick="voidSale('${s.id}')" class="px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">Void</button>` : ''}
+                            ${!isVoid ? `<button onclick="voidSale('${s.id}')" class="owner-only px-2.5 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold">Void</button>` : ''}
                         </div>
                     </div>
                 </div>`;
@@ -3963,7 +4176,7 @@ function createRes(data, cb) {
                 <div class="p-4 sm:p-5 space-y-4 bg-slate-50/60 border-b border-slate-100">
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                         ${tile('Gross Sales', formatPHP(gross), 'text-emerald-700')}
-                        ${tile('Profit', formatPHP(profit), 'text-emerald-700')}
+                        ${isOwner() ? tile('Profit', formatPHP(profit), 'text-emerald-700') : tile('Average sale', formatPHP(ok.length ? gross / ok.length : 0))}
                         ${tile('Transactions', ok.length + (voids ? ` <span class="text-xs text-red-500 font-bold">(${voids} void)</span>` : ''))}
                         ${tile('Units Sold', units.toLocaleString())}
                     </div>
@@ -3990,6 +4203,7 @@ function createRes(data, cb) {
         }
 
         function voidSale(id) {
+            if (!requireOwner('void sales')) return;
             const s = sales.find(x => x.id === id);
             if (!s || s.status === 'void') return;
             openConfirmModal(
@@ -4005,6 +4219,7 @@ function createRes(data, cb) {
                     });
                     s.status = 'void';
                     s.voidedAt = new Date().toISOString();
+                    s.voidedBy = currentUserName();
                     saveSales(false);
                     saveItems();
                     renderAll();
@@ -4032,6 +4247,7 @@ function createRes(data, cb) {
             s.paid = true;
             s.paidAt = new Date().toISOString();
             s.paidMethod = method;
+            s.paidBy = currentUserName();
             saveSales();
             renderAll();
             if (!document.getElementById('drawer-modal').classList.contains('hidden')) renderDrawer();
@@ -4067,6 +4283,7 @@ function createRes(data, cb) {
         }
 
         function exportSalesCSV() {
+            if (!requireOwner('export sales')) return;
             if (!sales.length) {
                 showToast('No sales to export yet.', 'warning');
                 return;
@@ -4221,7 +4438,7 @@ function createRes(data, cb) {
 
             const c = computeShift(open);
             const moves = (open.movements || []).slice().reverse();
-            document.getElementById('drawer-subtitle').textContent = `Open since ${formatDateTime(open.openedAt)}`;
+            document.getElementById('drawer-subtitle').textContent = `Open since ${formatDateTime(open.openedAt)}${open.openedBy ? ' • opened by ' + open.openedBy : ''}`;
             body.innerHTML = `
                 <div class="rounded-2xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white px-4 py-3.5 flex items-center justify-between">
                     <div>
@@ -4257,7 +4474,8 @@ function createRes(data, cb) {
                     </div>` : ''}
                 </div>
 
-                <div class="rounded-2xl border-2 border-slate-900/80 p-3.5 space-y-3">
+                ${!isOwner() ? `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs font-semibold text-slate-600">🔒 Only the owner can count and close the drawer.</div>` : ''}
+                <div class="owner-only rounded-2xl border-2 border-slate-900/80 p-3.5 space-y-3">
                     <p class="text-[11px] font-bold text-slate-700 uppercase tracking-wider">Close &amp; Count</p>
                     <div class="grid grid-cols-3 sm:grid-cols-5 gap-1.5">
                         ${DENOMS.map(d => `<label class="flex items-center gap-1 rounded-lg border border-slate-200 px-2 py-1.5 text-[11px] font-bold text-slate-600">
@@ -4298,7 +4516,8 @@ function createRes(data, cb) {
                 movements: [],
                 countedCash: null,
                 summary: {},
-                note: ''
+                note: '',
+                openedBy: currentUserName()
             };
             touchShift(sh);
             shifts.unshift(sh);
@@ -4318,7 +4537,7 @@ function createRes(data, cb) {
             }
             const note = document.getElementById('drawer-move-note').value.trim();
             sh.movements = sh.movements || [];
-            sh.movements.push({ id: 'M' + Date.now(), type, amount: roundMoney(amt), note, ts: new Date().toISOString() });
+            sh.movements.push({ id: 'M' + Date.now(), type, amount: roundMoney(amt), note, ts: new Date().toISOString(), user: currentUserName() });
             touchShift(sh);
             saveShifts();
             renderDrawer();
@@ -4360,6 +4579,7 @@ function createRes(data, cb) {
         }
 
         function closeDrawerShift() {
+            if (!requireOwner('close the drawer')) return;
             const sh = getOpenShift();
             if (!sh) return;
             const counted = parseFloat(document.getElementById('drawer-counted').value);
@@ -4372,6 +4592,7 @@ function createRes(data, cb) {
                 sh.closedAt = new Date().toISOString();
                 const c = computeShift(sh);
                 sh.status = 'closed';
+                sh.closedBy = currentUserName();
                 sh.countedCash = roundMoney(counted);
                 sh.note = note;
                 sh.summary = { ...c, difference: roundMoney(counted - c.expectedCash) };
@@ -4409,7 +4630,9 @@ function createRes(data, cb) {
                 ${row(`All sales (${c.salesCount || 0})`, money(c.totalSales))}
                 ${row('GCash sales', money(c.gcashSales))}
                 ${row('Utang given', money(c.utangGiven))}
-                ${row('Est. profit', money(c.profit))}
+                ${isOwner() ? row('Est. profit', money(c.profit)) : ''}
+                ${sh.openedBy ? row('Opened by', escapeHtml(sh.openedBy)) : ''}
+                ${sh.closedBy ? row('Closed by', escapeHtml(sh.closedBy)) : ''}
                 ${(sh.movements || []).length ? rule + '<p class="font-bold">Cash in / out</p>' + sh.movements.map(m =>
                     row(`${formatTime(m.ts)} ${escapeHtml(m.note || (m.type === 'in' ? 'Cash in' : 'Cash out'))}`, (m.type === 'in' ? '+' : '-') + money(m.amount))).join('') : ''}
                 ${sh.note ? rule + `<p>Note: ${escapeHtml(sh.note)}</p>` : ''}
@@ -4487,6 +4710,7 @@ function createRes(data, cb) {
                 if (manual) showToast('Connect Google Sheets in Sync first.', 'warning');
                 return;
             }
+            if (needsSignIn()) return;
             if (!manual && (!sheetsConfig.autoSync || document.hidden || isSyncing || isBusyForRefresh())) return;
             // Send this device's unsent changes first, then load the Sheet
             if (!sheetsConfig.awaitingFirstPull && (hasPendingChanges() || sheetsConfig.pendingPush)) await pushToGoogleSheets(false);
@@ -4524,6 +4748,7 @@ function createRes(data, cb) {
         };
 
         function openInsight(view) {
+            if (!isOwner() && (view === 'capital' || view === 'profit')) view = 'items';
             insightView = view;
             insightCategory = '';
             document.getElementById('insight-search').value = '';
@@ -4646,7 +4871,8 @@ function createRes(data, cb) {
             if (!body) return;
             const meta = INSIGHT_TABS[insightView];
             document.getElementById('insight-title').textContent = meta.title;
-            tabs.innerHTML = Object.entries(INSIGHT_TABS).map(([key, t]) => `
+            if (!isOwner() && (insightView === 'capital' || insightView === 'profit')) insightView = 'items';
+            tabs.innerHTML = Object.entries(INSIGHT_TABS).filter(([key]) => isOwner() || (key !== 'capital' && key !== 'profit')).map(([key, t]) => `
                 <button onclick="setInsightView('${key}')" class="h-8 px-3 rounded-lg text-xs font-bold border transition-colors ${insightView === key ? t.active : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-100'}">${t.icon} ${t.label}</button>`).join('');
             search.classList.toggle('hidden', insightView !== 'items');
             actions.innerHTML = '';
@@ -4665,7 +4891,7 @@ function createRes(data, cb) {
                 if (q) list = list.filter(i => `${i.name} ${i.variant} ${i.barcode} ${i.category}`.toLowerCase().includes(q));
                 list = list.slice().sort((a, b) => a.name.localeCompare(b.name) || a.variant.localeCompare(b.variant));
                 sub.textContent = `${items.length} products • ${Math.round(totalUnits).toLocaleString()} units in stock`;
-                actions.innerHTML = `<button onclick="closeInsight(); openAddEditModal()" class="h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add Product</button>`;
+                actions.innerHTML = `<button onclick="closeInsight(); openAddEditModal()" class="owner-only h-8 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">+ Add Product</button>`;
                 html = `
                     <div class="p-4 sm:p-5 space-y-4 bg-slate-50/60 border-b border-slate-100">
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
@@ -4704,7 +4930,7 @@ function createRes(data, cb) {
                         <div class="grid grid-cols-3 gap-2.5">
                             ${insightTile('Out of stock', out, 'text-red-600')}
                             ${insightTile('Running low', list.length - out, 'text-amber-700')}
-                            ${insightTile('Est. restock cost', formatPHP(cost), 'text-sky-700', 'at your puhunan prices')}
+                            ${isOwner() ? insightTile('Est. restock cost', formatPHP(cost), 'text-sky-700', 'at your puhunan prices') : insightTile('To restock', list.length + ' products')}
                         </div>
                     </div>
                     <div class="p-4 sm:p-5">
@@ -4721,7 +4947,7 @@ function createRes(data, cb) {
                                     </button>
                                     <span class="text-right shrink-0">
                                         <span class="block text-sm font-black text-slate-900 tabular-nums">Buy ${r.qty} ${escapeHtml(i.unit)}</span>
-                                        <span class="block text-[11px] font-semibold text-sky-700 tabular-nums">≈ ${formatPHP(r.cost)}</span>
+                                        <span class="money-only block text-[11px] font-semibold text-sky-700 tabular-nums">≈ ${formatPHP(r.cost)}</span>
                                     </span>
                                     <button onclick="goToItem('${i.id}', true)" class="shrink-0 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold">Restock</button>
                                 </div>`;
@@ -4838,11 +5064,11 @@ function createRes(data, cb) {
                 ${rule}
                 ${list.map(r => `<div class="mb-1.5">
                     <p class="font-bold">[ ] ${escapeHtml(r.item.name)}${r.item.variant ? ' (' + escapeHtml(r.item.variant) + ')' : ''}</p>
-                    <div class="flex justify-between gap-2"><span>&nbsp;&nbsp;&nbsp;&nbsp;Buy ${r.qty} ${escapeHtml(r.item.unit)} (have ${escapeHtml(formatStock(r.item))})</span><span class="tabular-nums">${money(r.cost)}</span></div>
+                    <div class="flex justify-between gap-2"><span>&nbsp;&nbsp;&nbsp;&nbsp;Buy ${r.qty} ${escapeHtml(r.item.unit)} (have ${escapeHtml(formatStock(r.item))})</span><span class="tabular-nums">${isOwner() ? money(r.cost) : ''}</span></div>
                 </div>`).join('')}
                 ${rule}
-                <div class="flex justify-between font-black text-sm"><span>EST. TOTAL</span><span class="tabular-nums">₱${money(total)}</span></div>
-                <p class="text-[10px] text-slate-500 text-center mt-2">Estimate uses your puhunan prices.</p>`;
+                ${isOwner() ? `<div class="flex justify-between font-black text-sm"><span>EST. TOTAL</span><span class="tabular-nums">₱${money(total)}</span></div>
+                <p class="text-[10px] text-slate-500 text-center mt-2">Estimate uses your puhunan prices.</p>` : ''}`;
             document.getElementById('receipt-modal-title').textContent = 'Restock List';
             document.getElementById('receipt-close-btn').textContent = 'Close';
             document.getElementById('receipt-modal').classList.remove('hidden');
@@ -4956,6 +5182,224 @@ function createRes(data, cb) {
             registerServiceWorker();
             requestPersistentStorage();
             maybeShowIosTip();
+        });
+
+        /* =========================================================
+        23. STAFF SIGN-IN — each person has their own PIN
+        ========================================================= */
+        let currentUser = null;          // { name, role, pin } — kept in memory only
+        let pinBuffer = '';
+        let hiddenAt = 0;
+        const LOCK_AFTER_AWAY_MS = 2 * 60 * 1000;
+        const KNOWN_USERS_KEY = 'sari_sari_known_users_v1';
+
+        function needsSignIn() {
+            return syncEnabled() && sheetsConfig.pinRequired !== false && !currentUser;
+        }
+        function isOwner() {
+            if (!currentUser) return !(syncEnabled() && sheetsConfig.pinRequired !== false);
+            return currentUser.role === 'owner';
+        }
+        function currentUserName() {
+            return currentUser ? currentUser.name : 'Owner';
+        }
+        function currentPin() {
+            return currentUser ? currentUser.pin || '' : '';
+        }
+        function requireOwner(what) {
+            if (isOwner()) return true;
+            showToast(`Only the owner can ${what}.`, 'warning');
+            return false;
+        }
+
+        // ----- remember who has signed in on this phone, so sign-in also works offline -----
+        function deviceSalt() {
+            let salt = localStorage.getItem('sari_sari_pin_salt');
+            if (!salt) {
+                salt = Math.random().toString(36).slice(2) + Date.now().toString(36);
+                try { localStorage.setItem('sari_sari_pin_salt', salt); } catch (e) {}
+            }
+            return salt;
+        }
+        async function hashPin(pin) {
+            const text = deviceSalt() + '|' + pin;
+            if (window.crypto && crypto.subtle) {
+                const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+                return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+            }
+            let h = 0;
+            for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0;
+            return 'x' + h;
+        }
+        function knownUsers() {
+            try { return JSON.parse(localStorage.getItem(KNOWN_USERS_KEY) || '[]'); } catch (e) { return []; }
+        }
+        async function rememberUser(pin, u) {
+            if (!pin) return;
+            const h = await hashPin(pin);
+            const list = knownUsers().filter(k => k.h !== h);
+            list.push({ h, name: u.name, role: u.role });
+            try { localStorage.setItem(KNOWN_USERS_KEY, JSON.stringify(list)); } catch (e) {}
+        }
+        async function forgetUser(pin) {
+            if (!pin) return;
+            const h = await hashPin(pin);
+            try { localStorage.setItem(KNOWN_USERS_KEY, JSON.stringify(knownUsers().filter(k => k.h !== h))); } catch (e) {}
+        }
+        async function findKnownUser(pin) {
+            const h = await hashPin(pin);
+            return knownUsers().find(k => k.h === h) || null;
+        }
+
+        // ----- lock screen -----
+        function renderPinPad() {
+            const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'clear', '0', 'ok'];
+            document.getElementById('pin-pad').innerHTML = keys.map(k => {
+                if (k === 'clear') return `<button type="button" onclick="pinKey('back')" class="h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-xl font-black">⌫</button>`;
+                if (k === 'ok') return `<button type="button" onclick="submitPin()" class="h-14 rounded-2xl bg-white text-emerald-700 hover:bg-emerald-50 text-lg font-black">OK</button>`;
+                return `<button type="button" onclick="pinKey('${k}')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 active:bg-white/30 text-2xl font-black">${k}</button>`;
+            }).join('');
+            renderPinDots();
+        }
+        function renderPinDots() {
+            const n = Math.max(4, pinBuffer.length);
+            document.getElementById('pin-dots').innerHTML = Array.from({ length: Math.min(n, 8) }, (_, i) =>
+                `<span class="w-3.5 h-3.5 rounded-full ${i < pinBuffer.length ? 'bg-white' : 'bg-white/30'}"></span>`).join('');
+        }
+        function pinKey(k) {
+            document.getElementById('lock-error').textContent = '';
+            if (k === 'back') pinBuffer = pinBuffer.slice(0, -1);
+            else if (pinBuffer.length < 8) pinBuffer += k;
+            renderPinDots();
+        }
+        function lockApp(message) {
+            currentUser = null;
+            pinBuffer = '';
+            document.body.classList.add('app-locked');
+            document.getElementById('lock-screen').classList.remove('hidden');
+            document.getElementById('lock-message').textContent = message || 'Enter your PIN';
+            document.getElementById('lock-error').textContent = '';
+            ['checkout-modal', 'item-modal', 'manage-modal', 'sales-modal', 'drawer-modal', 'insight-modal', 'receipt-modal', 'confirm-modal']
+                .forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+            closeMobileCart();
+            renderPinPad();
+            applyRoleUI();
+        }
+        function switchUser() {
+            lockApp('Switch user — enter your PIN');
+        }
+        function openConnectionFromLock() {
+            document.getElementById('lock-screen').classList.add('hidden');
+            openSheetsModal();
+        }
+
+        async function whoAmI(pin) {
+            const url = (sheetsConfig.url || '').trim();
+            try {
+                const res = await fetch(withParams(url, { pin, action: 'whoami', t: Date.now() }), {
+                    method: 'GET', mode: 'cors', credentials: 'omit', redirect: 'follow'
+                });
+                return await res.json();
+            } catch (e) {
+                return await pullViaJsonp(withParams(url, { pin, action: 'whoami' }));
+            }
+        }
+
+        async function submitPin() {
+            const pin = pinBuffer;
+            const errEl = document.getElementById('lock-error');
+            if (pin.length < 4) { errEl.textContent = 'Enter your PIN (at least 4 digits).'; return; }
+            errEl.textContent = 'Checking…';
+            let user = null;
+            try {
+                const data = await whoAmI(pin);
+                if (data && data.status === 'ok') {
+                    noteScriptInfo(data);
+                    user = { name: (data.user && data.user.name) || 'Owner', role: (data.user && data.user.role) || 'owner' };
+                } else if (data && (data.code === 'bad_pin' || data.code === 'locked')) {
+                    await forgetUser(pin);
+                    pinBuffer = '';
+                    renderPinDots();
+                    errEl.textContent = data.code === 'locked' ? data.message : 'Wrong PIN. Try again.';
+                    return;
+                }
+            } catch (e) { /* no connection — try this phone's saved sign-ins */ }
+            if (!user) {
+                const known = await findKnownUser(pin);
+                if (known) user = { name: known.name, role: known.role };
+            }
+            if (!user) {
+                pinBuffer = '';
+                renderPinDots();
+                errEl.textContent = "Can't reach Google Sheets. The first sign-in on a phone needs internet.";
+                return;
+            }
+            currentUser = { ...user, pin };
+            await rememberUser(pin, user);
+            unlockApp();
+        }
+
+        // First open on a phone: if the Sheet has no PINs set, skip the PIN screen
+        async function probeOpenMode() {
+            try {
+                const d = await whoAmI('');
+                if (d && d.status === 'ok' && d.pinRequired !== true) {
+                    noteScriptInfo(d);
+                    sheetsConfig.pinRequired = false;
+                    persistSheetsConfig();
+                    currentUser = null;
+                    document.body.classList.remove('app-locked');
+                    document.getElementById('lock-screen').classList.add('hidden');
+                    applyRoleUI();
+                    renderAll();
+                    lastPullAt = Date.now();
+                    refreshFromSheet(false);
+                }
+            } catch (e) { /* offline: keep the PIN screen */ }
+        }
+
+        function unlockApp() {
+            pinBuffer = '';
+            document.body.classList.remove('app-locked');
+            document.getElementById('lock-screen').classList.add('hidden');
+            applyRoleUI();
+            renderAll();
+            showToast(`Hi ${currentUserName()}!`);
+            lastPullAt = Date.now();
+            refreshFromSheet(false);
+        }
+
+        function applyRoleUI() {
+            const staff = !isOwner();
+            document.body.classList.toggle('role-staff', staff);
+            const chip = document.getElementById('user-chip');
+            const showChip = Boolean(currentUser) && sheetsConfig.pinRequired !== false;
+            chip.classList.toggle('hidden', !showChip);
+            chip.classList.toggle('inline-flex', showChip);
+            if (currentUser) {
+                document.getElementById('user-chip-name').textContent = currentUser.name;
+                const role = document.getElementById('user-chip-role');
+                role.textContent = currentUser.role === 'owner' ? 'Owner' : 'Staff';
+                role.className = 'hidden sm:inline px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ' +
+                    (currentUser.role === 'owner' ? 'bg-emerald-100 text-emerald-800' : 'bg-sky-100 text-sky-800');
+            }
+            updatePinStatus();
+        }
+
+        // Physical keyboard on the lock screen
+        document.addEventListener('keydown', e => {
+            if (document.getElementById('lock-screen').classList.contains('hidden')) return;
+            if (/^[0-9]$/.test(e.key)) { pinKey(e.key); e.preventDefault(); }
+            else if (e.key === 'Backspace') { pinKey('back'); e.preventDefault(); }
+            else if (e.key === 'Enter') { submitPin(); e.preventDefault(); }
+        });
+
+        // Ask for the PIN again after the app has been away for a while
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) { hiddenAt = Date.now(); return; }
+            if (hiddenAt && Date.now() - hiddenAt > LOCK_AFTER_AWAY_MS && syncEnabled() && sheetsConfig.pinRequired !== false && currentUser) {
+                lockApp('Welcome back — enter your PIN');
+            }
         });
 
         window.addEventListener('DOMContentLoaded', initApp);
